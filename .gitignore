@@ -1,0 +1,71 @@
+# ---- Java / Maven ----
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+!gradle-wrapper.jar
+build/
+out/
+
+# ---- Node / 前端 ----
+node_modules/
+dist/
+dist-ssr/
+.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# ---- IDE ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+*.launch
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ---- 本机便携中间件与压缩包 ----
+tools/redis/
+*.zip
+*.tar.gz
+
+# ---- 构建与部署临时物 ----
+*.log
+logs/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+~$*
+
+# ---- 文档临时预览（由 tools/md2docx.py 生成，不入库）----
+docs/**/_preview.pdf
+docs/**/_p*.png
+
+# ---- 敏感信息 ----
+*.env
+.env.*
+!.env.example
+application-local.yml
+application-prod.yml
+*.pem
+*.p12
+*.key
+kubeconfig*
+secrets/
+
+# ---- 压测原始报告（大文件可选保留汇总件）----
+test/jmeter/result/*.jtl
+test/jmeter/result/*.csv
