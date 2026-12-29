@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  background: #f4f7fb;
+  color: #1f2937;
+}
+.page-card { margin-bottom: 16px; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.toolbar .spacer { flex: 1; }
+.brand-gradient {
+  background: linear-gradient(135deg, #0f766e 0%, #0ea5e9 100%);
+  color: #fff;
+}
+.stat-card { border-radius: 14px; overflow: hidden; }
+.stat-value { font-size: 30px; font-weight: 700; line-height: 1.2; }
+.stat-label { color: #64748b; margin-top: 4px; }
+.chart-box { height: 320px; }
+.login-bg {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  background: linear-gradient(135deg, #ecfeff 0%, #eff6ff 55%, #f0fdfa 100%);
+}
+.login-hero { padding: 8vw 6vw; display: flex; flex-direction: column; justify-content: center; }
+.login-hero h1 { font-size: 44px; margin: 0 0 18px; color: #0f766e; letter-spacing: 2px; }
+.login-hero p { font-size: 17px; line-height: 2; color: #475569; }
+.login-panel { display: flex; align-items: center; justify-content: center; padding: 30px; }
+.login-card { width: 420px; border-radius: 20px; padding: 34px; box-shadow: 0 24px 70px rgba(15,118,110,.16); }
+.demo-accounts { margin-top: 16px; display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+@media (max-width: 900px) { .login-bg { grid-template-columns: 1fr; } .login-hero { display: none; } }
