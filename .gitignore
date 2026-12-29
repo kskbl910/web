@@ -1,0 +1,4 @@
+*.dump
+*.sql.bak
+*.log
+.DS_Store
