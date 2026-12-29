@@ -60,7 +60,7 @@
               <el-input-number v-model="scheduleForm.days" :min="1" :max="30" />
               <el-input-number v-model="scheduleForm.quota" :min="1" :max="100" />
               <el-checkbox-group v-model="scheduleForm.periods"><el-checkbox :value="1">上午</el-checkbox><el-checkbox :value="2">下午</el-checkbox></el-checkbox-group>
-              <el-button type="primary" @click="generateSchedules">生成/补齐号源</el-button>
+              <el-button type="primary" :loading="scheduleLoading" @click="generateSchedules">生成/补齐号源</el-button>
             </div>
           </el-card>
           <el-card>
@@ -191,6 +191,7 @@ const appointments=ref([]), departments=ref([]), doctors=ref([]), schedules=ref(
 const aptQuery=reactive({keyword:'',status:'',date:''})
 const scheduleQuery=reactive({departmentId:null})
 const scheduleForm=reactive({doctorId:null,startDate:new Date().toISOString().slice(0,10),days:7,quota:20,periods:[1,2]})
+const scheduleLoading=ref(false)
 const deptDialog=ref(false)
 const deptForm=reactive({id:null,code:'',name:'',category:'',location:'',intro:''})
 const doctorDialog=ref(false)
@@ -226,7 +227,15 @@ function renderCharts(){
 async function loadAppointments(){ appointments.value=await http.get('/admin/appointments',{params:aptQuery}) }
 async function loadBase(){ departments.value=await http.get('/departments'); doctors.value=await http.get('/doctors') }
 async function loadSchedules(){ schedules.value=await http.get('/schedules',{params:{departmentId:scheduleQuery.departmentId}}) }
-async function generateSchedules(){ await http.post('/admin/schedules/generate',scheduleForm); ElMessage.success('排班已生成'); loadSchedules() }
+async function generateSchedules(){
+  if(!scheduleForm.doctorId) return ElMessage.warning('请先选择医师')
+  scheduleLoading.value=true
+  try{
+    await http.post('/admin/schedules/generate',scheduleForm)
+    ElMessage.success('排班与号源已生成/补齐')
+    loadSchedules()
+  }finally{ scheduleLoading.value=false }
+}
 function editDept(row){ Object.assign(deptForm,row||{id:null,code:'',name:'',category:'',location:'',intro:''}); deptDialog.value=true }
 async function saveDept(){ await http.post('/admin/departments',deptForm); ElMessage.success('保存成功'); deptDialog.value=false; loadBase() }
 function openDoctorDialog(){ Object.assign(doctorForm,emptyDoctorForm()); doctorDialog.value=true }

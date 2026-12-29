@@ -169,8 +169,12 @@ public class AdminController {
                 ? list.stream().map(x -> Integer.parseInt(String.valueOf(x))).toList()
                 : List.of(1, 2);
 
-        Map<String, Object> doctor = jdbc.queryForMap(
+        List<Map<String, Object>> doctorRows = jdbc.queryForList(
                 "SELECT id,department_id FROM doctor WHERE id=?", doctorId);
+        if (doctorRows.isEmpty()) {
+            throw new BizException("所选医师不存在或已被删除，请刷新医师列表后重新选择");
+        }
+        Map<String, Object> doctor = doctorRows.get(0);
         int created = 0;
         for (int d = 0; d < days; d++) {
             LocalDate date = start.plusDays(d);
@@ -196,12 +200,14 @@ public class AdminController {
                 Integer slotCount = jdbc.queryForObject(
                         "SELECT COUNT(*) FROM slot_quota WHERE schedule_id=?", Integer.class, scheduleId);
                 if (slotCount == null || slotCount == 0) {
+                    // 每个号序对应一个可预约名额：quota_total=remain=1，
+                    // 与种子数据及患者端“按号序选择”的模型保持一致。
                     for (int n = 1; n <= quotaPerPeriod; n++) {
                         jdbc.update("""
                                 INSERT INTO slot_quota
                                 (id,schedule_id,slot_no,quota_total,remain,version,status)
-                                VALUES(?,?,?,?,?,0,'OPEN')
-                                """, ids.nextId(), scheduleId, n, quotaPerPeriod, quotaPerPeriod);
+                                VALUES(?,?,?,1,1,0,'OPEN')
+                                """, ids.nextId(), scheduleId, n);
                     }
                 }
             }
