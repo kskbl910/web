@@ -66,6 +66,36 @@ public class DoctorController {
         return R.ok(Map.of("visitId", id));
     }
 
+    @GetMapping("/visits")
+    public R visits(@RequestAttribute(CurrentUser.ATTR) CurrentUser user,
+                    @RequestParam(required = false) String date,
+                    @RequestParam(required = false) String keyword) {
+        Long doctorId = doctorId(user.userId());
+        StringBuilder sql = new StringBuilder("""
+                SELECT a.appointment_no,a.work_date,a.period,a.slot_no,a.visit_time,
+                       p.name AS patient_name,p.gender,
+                       d.name AS department_name,
+                       v.diagnosis,v.advice,v.prescription
+                FROM visit_record v
+                JOIN appointment a ON a.id=v.appointment_id
+                JOIN patient p ON p.id=v.patient_id
+                LEFT JOIN department d ON d.id=a.department_id
+                WHERE v.doctor_id=?
+                """);
+        java.util.List<Object> args = new java.util.ArrayList<>();
+        args.add(doctorId);
+        if (date != null && !date.isBlank()) {
+            sql.append(" AND a.work_date=?");
+            args.add(date);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append(" AND p.name LIKE ?");
+            args.add("%" + keyword.trim() + "%");
+        }
+        sql.append(" ORDER BY v.visit_time DESC, a.work_date DESC, a.slot_no DESC");
+        return R.ok(jdbc.queryForList(sql.toString(), args.toArray()));
+    }
+
     @GetMapping("/visits/{appointmentNo}")
     public R visit(@PathVariable String appointmentNo) {
         return R.ok(jdbc.queryForList("""
