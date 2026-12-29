@@ -69,3 +69,7 @@ secrets/
 # ---- 压测原始报告（大文件可选保留汇总件）----
 test/jmeter/result/*.jtl
 test/jmeter/result/*.csv
+
+# ---- 本机一键启动脚本（含本机路径/数据库密码，不提交 GitHub）----
+/start-local.ps1
+/一键启动云医约.bat
