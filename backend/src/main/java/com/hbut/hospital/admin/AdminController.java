@@ -1,9 +1,11 @@
 package com.hbut.hospital.admin;
 
+import com.hbut.hospital.common.BizException;
 import com.hbut.hospital.common.IdWorker;
 import com.hbut.hospital.common.R;
 import com.hbut.hospital.common.RequireRole;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +20,7 @@ public class AdminController {
 
     private final JdbcTemplate jdbc;
     private final IdWorker ids;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public AdminController(JdbcTemplate jdbc, IdWorker ids) {
         this.jdbc = jdbc;
@@ -63,6 +66,76 @@ public class AdminController {
         int status = Integer.parseInt(String.valueOf(body.get("status")));
         jdbc.update("UPDATE sys_user SET status=? WHERE id=?", status, id);
         return R.ok();
+    }
+
+    @PostMapping("/doctors")
+    @Transactional
+    public R createDoctor(@RequestBody Map<String, Object> body) {
+        String username = trim(body.get("username"));
+        String password = trim(body.get("password"));
+        String name = trim(body.get("name"));
+        String phone = trim(body.get("phone"));
+        String doctorNo = trim(body.get("doctorNo"));
+        String title = trim(body.get("title"));
+        String specialty = trim(body.get("specialty"));
+        Object departmentIdRaw = body.get("departmentId");
+        int gender = body.get("gender") == null ? 1 : Integer.parseInt(String.valueOf(body.get("gender")));
+
+        if (username == null || username.length() < 3) {
+            throw new BizException("登录账号至少3位");
+        }
+        if (password == null || password.length() < 6) {
+            password = "123456";
+        }
+        if (name == null || name.isBlank()) {
+            throw new BizException("医师姓名不能为空");
+        }
+        if (doctorNo == null || doctorNo.isBlank()) {
+            throw new BizException("医师工号不能为空");
+        }
+        if (title == null || title.isBlank()) {
+            throw new BizException("请选择职称");
+        }
+        if (departmentIdRaw == null || String.valueOf(departmentIdRaw).isBlank()) {
+            throw new BizException("请选择所属科室");
+        }
+        long departmentId = Long.parseLong(String.valueOf(departmentIdRaw));
+
+        Long deptCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM department WHERE id=? AND status=1", Long.class, departmentId);
+        if (deptCount == null || deptCount == 0) {
+            throw new BizException("所属科室不存在或已停用");
+        }
+
+        Long userCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sys_user WHERE username=? OR (? IS NOT NULL AND phone=?)",
+                Long.class, username, phone, phone);
+        if (userCount != null && userCount > 0) {
+            throw new BizException(40902, "登录账号或手机号已存在");
+        }
+        Long noCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM doctor WHERE doctor_no=?", Long.class, doctorNo);
+        if (noCount != null && noCount > 0) {
+            throw new BizException(40902, "医师工号已存在");
+        }
+
+        long userId = ids.nextId();
+        long doctorId = ids.nextId();
+        jdbc.update("""
+                INSERT INTO sys_user(id,username,password,real_name,phone,role,status)
+                VALUES(?,?,?,?,?,2,1)
+                """, userId, username, encoder.encode(password), name, phone);
+        jdbc.update("""
+                INSERT INTO doctor(id,user_id,doctor_no,name,gender,title,department_id,specialty,status)
+                VALUES(?,?,?,?,?,?,?,?,1)
+                """, doctorId, userId, doctorNo, name, gender, title, departmentId, specialty);
+        return R.ok(Map.of("userId", userId, "doctorId", doctorId, "username", username));
+    }
+
+    private String trim(Object value) {
+        if (value == null) return null;
+        String s = String.valueOf(value).trim();
+        return s.isEmpty() ? null : s;
     }
 
     @PostMapping("/departments")

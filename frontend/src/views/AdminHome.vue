@@ -93,7 +93,12 @@
 
         <div v-show="tab==='users'">
           <el-card style="margin-bottom:16px">
-            <div class="toolbar"><b>用户管理</b><el-button @click="loadUsers">刷新</el-button></div>
+            <div class="toolbar">
+              <b>用户管理</b>
+              <div class="spacer"></div>
+              <el-button type="primary" @click="openDoctorDialog">新增医师</el-button>
+              <el-button @click="loadUsers">刷新</el-button>
+            </div>
             <el-table :data="users" stripe max-height="330">
               <el-table-column prop="username" label="账号" /><el-table-column prop="real_name" label="姓名" />
               <el-table-column prop="phone" label="手机号" /><el-table-column label="角色" width="90">
@@ -129,6 +134,43 @@
       </el-form>
       <template #footer><el-button @click="deptDialog=false">取消</el-button><el-button type="primary" @click="saveDept">保存</el-button></template>
     </el-dialog>
+
+    <el-dialog v-model="doctorDialog" title="新增医师" width="520px">
+      <el-form label-width="92px">
+        <el-form-item label="登录账号" required>
+          <el-input v-model="doctorForm.username" placeholder="至少3位，用于登录医师端" />
+        </el-form-item>
+        <el-form-item label="初始密码">
+          <el-input v-model="doctorForm.password" placeholder="至少6位，默认 123456" />
+        </el-form-item>
+        <el-form-item label="医师姓名" required><el-input v-model="doctorForm.name" /></el-form-item>
+        <el-form-item label="性别">
+          <el-radio-group v-model="doctorForm.gender">
+            <el-radio :value="1">男</el-radio>
+            <el-radio :value="2">女</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="手机号"><el-input v-model="doctorForm.phone" placeholder="选填" /></el-form-item>
+        <el-form-item label="医师工号" required><el-input v-model="doctorForm.doctorNo" placeholder="如 D2026001" /></el-form-item>
+        <el-form-item label="所属科室" required>
+          <el-select v-model="doctorForm.departmentId" placeholder="选择科室" style="width:100%">
+            <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="职称" required>
+          <el-select v-model="doctorForm.title" placeholder="选择职称" style="width:100%">
+            <el-option v-for="t in doctorTitles" :key="t" :label="t" :value="t" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="擅长方向">
+          <el-input v-model="doctorForm.specialty" type="textarea" rows="2" placeholder="选填，如呼吸系统疾病诊治" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="doctorDialog=false">取消</el-button>
+        <el-button type="primary" :loading="doctorSaving" @click="saveDoctor">创建医师账号</el-button>
+      </template>
+    </el-dialog>
   </el-container>
 </template>
 
@@ -151,6 +193,11 @@ const scheduleQuery=reactive({departmentId:null})
 const scheduleForm=reactive({doctorId:null,startDate:new Date().toISOString().slice(0,10),days:7,quota:20,periods:[1,2]})
 const deptDialog=ref(false)
 const deptForm=reactive({id:null,code:'',name:'',category:'',location:'',intro:''})
+const doctorDialog=ref(false)
+const doctorSaving=ref(false)
+const doctorTitles=['主任医师','副主任医师','主治医师','住院医师']
+const emptyDoctorForm=()=>({username:'',password:'123456',name:'',gender:1,phone:'',doctorNo:'',departmentId:null,title:'',specialty:''})
+const doctorForm=reactive(emptyDoctorForm())
 const trendChart=ref(),statusChart=ref(),deptChart=ref()
 let charts=[]
 
@@ -182,6 +229,22 @@ async function loadSchedules(){ schedules.value=await http.get('/schedules',{par
 async function generateSchedules(){ await http.post('/admin/schedules/generate',scheduleForm); ElMessage.success('排班已生成'); loadSchedules() }
 function editDept(row){ Object.assign(deptForm,row||{id:null,code:'',name:'',category:'',location:'',intro:''}); deptDialog.value=true }
 async function saveDept(){ await http.post('/admin/departments',deptForm); ElMessage.success('保存成功'); deptDialog.value=false; loadBase() }
+function openDoctorDialog(){ Object.assign(doctorForm,emptyDoctorForm()); doctorDialog.value=true }
+async function saveDoctor(){
+  if(!doctorForm.username || doctorForm.username.trim().length<3) return ElMessage.warning('登录账号至少3位')
+  if(!doctorForm.password || doctorForm.password.length<6) return ElMessage.warning('初始密码至少6位')
+  if(!doctorForm.name || !doctorForm.name.trim()) return ElMessage.warning('请填写医师姓名')
+  if(!doctorForm.doctorNo || !doctorForm.doctorNo.trim()) return ElMessage.warning('请填写医师工号')
+  if(!doctorForm.departmentId) return ElMessage.warning('请选择所属科室')
+  if(!doctorForm.title) return ElMessage.warning('请选择职称')
+  doctorSaving.value=true
+  try{
+    await http.post('/admin/doctors',doctorForm)
+    ElMessage.success(`医师创建成功，可用 ${doctorForm.username} / ${doctorForm.password} 登录医师端`)
+    doctorDialog.value=false
+    await Promise.all([loadUsers(),loadBase()])
+  }finally{ doctorSaving.value=false }
+}
 async function loadUsers(){ users.value=await http.get('/admin/users'); configs.value=await http.get('/admin/config') }
 async function toggleUser(row,v){ await http.put(`/admin/users/${row.id}/status`,{status:v?1:0}); ElMessage.success('已更新') }
 async function editConfig(row){ const {value}=await ElMessageBox.prompt('参数值',row.config_key,{inputValue:row.config_value}); await http.put(`/admin/config/${row.config_key}`,{value}); loadUsers() }
